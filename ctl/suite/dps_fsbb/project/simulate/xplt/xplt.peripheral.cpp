@@ -1,24 +1,15 @@
-//
-// THIS IS A DEMO SOURCE CODE FOR GMP LIBRARY.
-//
-// User should add all definitions of peripheral objects in this file.
-//
-// User should implement the peripheral objects initialization in setup_peripheral function.
-//
-// This file is platform-related.
+ï»¿//
+// FSBB Windows Simulink peripheral setup.
 //
 
-// GMP basic core header
 #include <gmp_core.hpp>
 
-// user main header
+#include "ctl_main.h"
 #include "user_main.h"
 #include <xplt.peripheral.h>
 
+#include <csp.general.hpp>
 #include <ctrl_rt_trace.h>
-
-// console
-#include <conio.h>
 
 #ifdef __cplusplus
 extern "C"
@@ -26,133 +17,73 @@ extern "C"
 #endif // __cplusplus
 
 //=================================================================================================
-// definitions of peripheral
-
-// inverter side voltage feedback
-tri_ptr_adc_channel_t uuvw;
-adc_gt uuvw_src[3];
-
-// inverter side current feedback
-tri_ptr_adc_channel_t iuvw;
-adc_gt iuvw_src[3];
-
-// DC bus current & voltage feedback
-ptr_adc_channel_t udc;
-adc_gt udc_src;
-ptr_adc_channel_t idc;
-adc_gt idc_src;
-
 // Trace RT objects
+
 typedef enum _tag_trace_rt_nodes
 {
-    TRT_TEST = 0,
+    TRT_VOUT = 0,
+    TRT_VOUT_FORMAL,
+    TRT_BUCK_CMP,
+    TRT_BOOST_CMP,
     TRT_NODE_NUMBER
 } trace_rt_nodes;
 
-trace_rt_node_t* trt_node[TRT_NODE_NUMBER];
+static trace_rt_node_t* trt_node[TRT_NODE_NUMBER];
 
 //=================================================================================================
-// peripheral setup function
+// Peripheral setup
 
-// User should setup all the peripheral in this function.
 void setup_peripheral(void)
 {
-    //
-    // input channel
-    //
+    ctl_init_adc_channel(&adc_v_in,
+                         ctl_gain_calc_generic(CTRL_ADC_VOLTAGE_REF, CTRL_VIN_VOLTAGE_SENSITIVITY, CTRL_VOLTAGE_BASE),
+                         ctl_bias_calc_via_Vref_Vbias(CTRL_ADC_VOLTAGE_REF, CTRL_VIN_VOLTAGE_BIAS),
+                         12,
+                         24);
 
-     // inverter side ADC
-    ctl_init_tri_ptr_adc_channel(
-        &uuvw, uuvw_src,
-        // ADC gain, ADC bias
-        ctl_gain_calc_generic(CTRL_ADC_VOLTAGE_REF, CTRL_INVERTER_VOLTAGE_SENSITIVITY, CTRL_VOLTAGE_BASE),
-        ctl_bias_calc_via_Vref_Vbias(CTRL_ADC_VOLTAGE_REF, CTRL_INVERTER_VOLTAGE_BIAS),
-        // ADC resolution, IQN
-        12, 24);
+    ctl_init_adc_channel(&adc_v_out,
+                         ctl_gain_calc_generic(CTRL_ADC_VOLTAGE_REF, CTRL_VOUT_VOLTAGE_SENSITIVITY, CTRL_VOLTAGE_BASE),
+                         ctl_bias_calc_via_Vref_Vbias(CTRL_ADC_VOLTAGE_REF, CTRL_VOUT_VOLTAGE_BIAS),
+                         12,
+                         24);
 
-    ctl_init_tri_ptr_adc_channel(
-        &iuvw, iuvw_src,
-        // ADC gain, ADC bias
-        ctl_gain_calc_generic(CTRL_ADC_VOLTAGE_REF, CTRL_INVERTER_CURRENT_SENSITIVITY, CTRL_CURRENT_BASE),
-        ctl_bias_calc_via_Vref_Vbias(CTRL_ADC_VOLTAGE_REF, CTRL_INVERTER_CURRENT_BIAS),
-        // ADC resolution, IQN
-        12, 24);
+    ctl_init_adc_channel(&adc_i_L,
+                         ctl_gain_calc_generic(CTRL_ADC_VOLTAGE_REF,
+                                               CTRL_INDUCTOR_CURRENT_SENSITIVITY,
+                                               CTRL_CURRENT_BASE),
+                         ctl_bias_calc_via_Vref_Vbias(CTRL_ADC_VOLTAGE_REF, CTRL_INDUCTOR_CURRENT_BIAS),
+                         12,
+                         24);
 
-    ctl_init_ptr_adc_channel(
-        &udc, &udc_src,
-        // ADC gain, ADC bias
-        ctl_gain_calc_generic(CTRL_ADC_VOLTAGE_REF, CTRL_DC_VOLTAGE_SENSITIVITY, CTRL_VOLTAGE_BASE),
-        ctl_bias_calc_via_Vref_Vbias(CTRL_ADC_VOLTAGE_REF, CTRL_DC_VOLTAGE_BIAS),
-        // ADC resolution, IQN
-        12, 24);
+    ctl_init_adc_channel(&adc_i_load,
+                         ctl_gain_calc_generic(CTRL_ADC_VOLTAGE_REF, CTRL_LOAD_CURRENT_SENSITIVITY, CTRL_CURRENT_BASE),
+                         ctl_bias_calc_via_Vref_Vbias(CTRL_ADC_VOLTAGE_REF, CTRL_LOAD_CURRENT_BIAS),
+                         12,
+                         24);
 
-    ctl_init_ptr_adc_channel(
-        &idc, &idc_src,
-        // ADC gain, ADC bias
-        ctl_gain_calc_generic(CTRL_ADC_VOLTAGE_REF, CTRL_DC_CURRENT_SENSITIVITY, CTRL_CURRENT_BASE),
-        ctl_bias_calc_via_Vref_Vbias(CTRL_ADC_VOLTAGE_REF, CTRL_DC_CURRENT_BIAS),
-        // ADC resolution, IQN
-        12, 24);
-
-    //
-    // attach
-    //
-#if BUILD_LEVEL <= 2
-    ctl_attach_foc_core_port(&mtr_ctrl, &iuvw.control_port, &udc.control_port, &rg.enc, &spd_enc.encif);
-#else  // BUILD_LEVEL
-    ctl_attach_foc_core_port(&mtr_ctrl, &iuvw.control_port, &udc.control_port, &pos_enc.encif, &spd_enc.encif);
-#endif // BUILD_LEVEL
-
-    //
-    // Trace RT ports
-    //
-    trt_node[TRT_TEST] = trace_rt_register_node(&trace_rt_context, "pwm_out_A", TRT_TYPE_DOUBLE);
+    trt_node[TRT_VOUT] = trace_rt_register_node(&trace_rt_context, "v_out", TRT_TYPE_DOUBLE);
+    trt_node[TRT_VOUT_FORMAL] = trace_rt_register_node(&trace_rt_context, "v_out_formal", TRT_TYPE_DOUBLE);
+    trt_node[TRT_BUCK_CMP] = trace_rt_register_node(&trace_rt_context, "buck_cmp", TRT_TYPE_DOUBLE);
+    trt_node[TRT_BOOST_CMP] = trace_rt_register_node(&trace_rt_context, "boost_cmp", TRT_TYPE_DOUBLE);
 }
 
 //=================================================================================================
-// communication functions and interrupt functions here
+// Datalink task hooks
 
-// ÎªÁË·ÀÖ¹¿¨×¡£¬ÔÚWindowsÆ½Ì¨ÉÏµÄbufferÁô´óÒ»Ð©
-#define ISR_LOCAL_BUF_SIZE 1024
-
-// Using Windows console to simulate UART
-void at_device_flush_rx_buffer()
+void flush_dl_tx_buffer(void)
 {
-    uint16_t fifoLevel = 0;
-    uint16_t rxBuf[ISR_LOCAL_BUF_SIZE];
-
-    // Ê¹ÓÃwhileÒ»´ÎÐÔ¶ÁÈ¡FIFOÖÐµÄËùÓÐÄÚÈÝ
-    while (_kbhit())
-    {
-        //_getch() ¶ÁÈ¡×Ö·ûµ«²»»ØÏÔ£¬Ò²²»µÈ´ý»Ø³µ
-        int ch = _getch();
-
-        // ´¦ÀíÌØÊâ¼ü (ÀýÈç·½Ïò¼ü»á²úÉúÁ½¸öÂë: 0/0xE0 ºÍ ¼üÂë)
-        // ÕâÀïÎÒÃÇ¼òµ¥´¦Àí£¬Ö»½ÓÊÕÆÕÍ¨ ASCII
-        if (ch == 0 || ch == 0xE0)
-        {
-            _getch(); // ¶Á×ßÎÞÐ§²¿·Ö
-            continue;
-        }
-
-        // ¡¾ÖØÒª¡¿Windows¿ØÖÆÌ¨ÊäÈë²»×Ô¶¯»ØÏÔ£¬ÊÖ¶¯»ØÏÔÒÔ±ãÓÃ»§¿´µ½×Ô¼º´òµÄ×Ö
-        putchar(ch);
-
-        // ¶ÁÈ¡Êý¾Ý
-        rxBuf[fifoLevel++] = (uint16_t)ch;
-    }
-
-    // ÍÆËÍ¸øÉè±¸
-    if (fifoLevel > 0)
-    {
-        at_device_rx_isr(&at_dev, (char*)rxBuf, fifoLevel);
-    }
 }
 
-// Execute RT monitor
+void flush_dl_rx_buffer(void)
+{
+}
+
+//=================================================================================================
+// Runtime monitor hook
+
 void send_monitor_data(void)
 {
-    //gmp_trace_rt_log_double(trt_node[TRT_TEST], inv_ctrl.isr_tick, inv_ctrl.vab0.dat[phase_A]);
+    GMP_UNUSED_VAR(trt_node);
 }
 
 #ifdef __cplusplus

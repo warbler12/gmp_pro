@@ -62,11 +62,8 @@ gmp_param_tunable_t tunable;
 //
 // Memory perspective Dictionary (Mapped for SINV)
 //
-const gmp_mem_region_t mem_regions[] = {
-//    {.base_addr = &rc_core, .byte_length = sizeof(rc_core) * GMP_PORT_DATA_SIZE_PER_BYTES, .perm = GMP_MEM_PERM_RW},
-//    {.base_addr = &pll, .byte_length = sizeof(pll) * GMP_PORT_DATA_SIZE_PER_BYTES, .perm = GMP_MEM_PERM_RW},
-};
-const uint16_t mem_regions_count = sizeof(mem_regions) / sizeof(mem_regions[0]);
+const gmp_mem_region_t* mem_regions = NULL;
+const uint16_t mem_regions_count = 0;
 gmp_mem_persp_t mem_persp_server;
 
 //

@@ -49,6 +49,9 @@
 // PC environment maximum loop counter
 #define PC_ENV_MAX_ITERATION ((100000000))
 
+// Wait long enough for the Simulink model to start after launching the SIL exe.
+#define GMP_ASIO_UDP_LINK_TIMEOUT ((60000))
+
 // specify ASIO config .json file
 #define GMP_ASIO_CONFIG_JSON "network.json"
 

@@ -25,7 +25,7 @@
 #include <ctl/component/digital_power/dcdc/dcdc_core.h>
 #include <ctl/component/digital_power/dcdc/fsbb.h>
 
-//#include <ctl/component/system/dcdc_protect.h> // 假设有对应的 DCDC 保护模块
+// #include <ctl/component/system/dcdc_protect.h>
 
 #ifndef _FILE_CTRL_MAIN_H_
 #define _FILE_CTRL_MAIN_H_
@@ -109,17 +109,31 @@ GMP_STATIC_INLINE void ctl_dispatch(void)
     // normal controller routine
     else
     {
-#if (BUILD_LEVEL >= 2)
-        // 1. 核心控制解算：输入真实反馈，输出所需的等效电压 V_req
-        ctrl_gt v_req = ctl_step_dcdc_core_cascade_generic(&dcdc_core);
+        if (cia402_sm.current_state != CIA402_SM_OPERATION_ENABLED)
+        {
+            clear_all_controllers();
+            v_req = float2ctrl(0.0f);
+            ctl_step_fsbb_modulator(&fsbb_mod, v_req, adc_v_in.control_port.value);
+            return;
+        }
 
-        // 2. FSBB 调制器映射：将 V_req 转化为 4 个管子的无缝占空比
-        //        ctl_step_fsbb_modulator(&fsbb_mod, v_req, adc_v_in.control_port.value);
+#if (BUILD_LEVEL == 1)
+        dcdc_core.v_target = g_v_out_ref_user;
+        v_req = dcdc_core.v_target;
+        v_req = ctl_sat(v_req, dcdc_core.out_max, dcdc_core.out_min);
+        ctl_step_fsbb_modulator(&fsbb_mod, v_req, adc_v_in.control_port.value);
 
-#elif (BUILD_LEVEL == 1)
-        // 开环固定占空比发波测试
-        //        ctl_step_fsbb_modulator(&fsbb_mod, float2ctrl(0.5f) * adc_v_in.control_port.value, adc_v_in.control_port.value);
-        ctl_step_fsbb_modulator(&fsbb_mod, v_req, 0.5f);
+#elif (BUILD_LEVEL == 2)
+        dcdc_core.i_target = g_i_limit_user;
+        v_req = ctl_step_dcdc_current_loop(&dcdc_core);
+        ctl_step_fsbb_modulator(&fsbb_mod, v_req, adc_v_in.control_port.value);
+
+#else
+        dcdc_core.v_target = g_v_out_ref_user;
+        ctl_set_pid_limit(&dcdc_core.voltage_pid, g_i_limit_user, dcdc_core.voltage_pid.out_min);
+        ctl_set_pid_int_limit(&dcdc_core.voltage_pid, g_i_limit_user, dcdc_core.voltage_pid.integral_min);
+        v_req = ctl_step_dcdc_cascade(&dcdc_core);
+        ctl_step_fsbb_modulator(&fsbb_mod, v_req, adc_v_in.control_port.value);
 #endif
     }
 }

@@ -1,52 +1,83 @@
-/**
+ï»¿/**
  * @file ctrl_settings.h
- * @brief Global Settings for the FSBB (Four-Switch Buck-Boost) DC-DC Converter.
+ * @brief Global settings for the FSBB Windows SIL target.
  */
 
 #ifndef _FILE_CTRL_SETTINGS_H_
 #define _FILE_CTRL_SETTINGS_H_
 
 //=================================================================================================
-// Incremental Debug Options (BUILD_LEVEL)
+// Incremental Debug Options
 
-// BUILD_LEVEL 1: hardware validate, voltage open loop (ÑéÖ¤·¢²¨¼«ÐÔÓëËÀÇø)
-// BUILD_LEVEL 2: current close loop (ÑéÖ¤µç¸ÐµçÁ÷ÄÚ»·µÄ½×Ô¾ÏìÓ¦Óë¿¹±¥ºÍ)
-// BUILD_LEVEL 3: voltage loop (È«¹¦ÄÜË«±Õ»·£¬´ø¸ºÔØÇ°À¡ÓëÐ±ÂÊÈíÆô¶¯)
-#define BUILD_LEVEL (2)
+// BUILD_LEVEL 1: open-loop / hardware validation
+// BUILD_LEVEL 2: current loop
+// BUILD_LEVEL 3: voltage loop
+#define BUILD_LEVEL (1)
 
 //=================================================================================================
 // Controller Basic Parameters
 
-// Startup Delay, ms
 #define CTRL_STARTUP_DELAY (100)
-
-// Controller Frequency
 #define CONTROLLER_FREQUENCY (20e3)
 
-// PWM depth (e.g., 120MHz / 20kHz / 2 = 2500 for Up-Down count)
+// PWM depth, e.g. 120 MHz / 20 kHz / 2 = 3000 for up-down count.
 #define CTRL_PWM_CMP_MAX (3000 - 1)
+#define CTRL_PWM_DEADBAND_CMP (50)
 
-// PWM dead band
-#define CTRL_PWM_DEADBAND_CMP (100)
-
-// System tick divider (Assuming 120MHz SYSCLK for Timer calculation, adjust as needed)
+// System tick divider.
 #define DSP_C2000_DSP_TIME_DIV (120000 / CTRL_PWM_CMP_MAX / 2)
 
-// ADC Voltage Reference
+// ADC voltage reference.
 #define CTRL_ADC_VOLTAGE_REF (3.3f)
 
 //=================================================================================================
-// Power System Ratings (12V-30V Input, 0-60V Output)
+// FSBB Plant Parameters
 
-#define CTRL_DCBUS_VOLTAGE_MAX (60.0f) // ×î´óÊä³öµçÑ¹
-#define CTRL_DCBUS_VOLTAGE_NOM (48.0f) // µäÐÍ²âÊÔµçÑ¹
-#define CTRL_VIN_NOM           (24.0f) // µäÐÍÊäÈëµçÑ¹ (12V~30VÖÐ¼äÖµ)
-#define CTRL_RATED_CURRENT     (15.0f) // ¶î¶¨¸ºÔØµçÁ÷
+#define FSBB_RLOAD_MIN (20.0f)
 
-// DC-DC ±êçÛ»¯»ù×¼Öµ (Per-Unit Base)
-// »ù×¼ÖµÓ¦ÂÔ´óÓÚÎïÀí¼«ÏÞ£¬ÒÔ·À±êçÛÖµÒç³ö 1.0
-#define CTRL_VOLTAGE_BASE (80.0f)
-#define CTRL_CURRENT_BASE (30.0f)
+#define FSBB_CIN (440e-6f)
+#define FSBB_COUT (440e-6f)
+#define FSBB_COUT_ESR (0.1f)
+
+#define FSBB_L (1.5e-3f)
+#define FSBB_L_ESR (0.05f)
+
+#define FSBB_INPUT_VOLTAGE (24.0f)
+#define FSBB_INPUT_VOLTAGE_MIN (12.0f)
+
+#define FSBB_OUTPUT_CURRENT_LIM (10.0f)
+#define FSBB_OUTPUT_VOLTAGE (12.0f)
+#define FSBB_OUTPUT_VOLTAGE_MAX (100.0f)
+#define FSBB_OUTPUT_VOLTAGE_MIN (6.0f)
+
+#define FSBB_PROTECT_IL_MAX (25.0f)
+#define FSBB_PROTECT_IL_MIN (-2.0f)
+
+//=================================================================================================
+// Power System Ratings
+
+// Windows SIL mirrors the F280039C Iris target-board ratings and PU bases.
+#define CTRL_DCBUS_VOLTAGE (60.0f)
+#define CTRL_DCBUS_VOLTAGE_MAX CTRL_DCBUS_VOLTAGE
+#define CTRL_DCBUS_VOLTAGE_NOM CTRL_DCBUS_VOLTAGE
+#define CTRL_VIN_NOM FSBB_INPUT_VOLTAGE
+#define CTRL_RATED_CURRENT_RMS (10.0f)
+#define CTRL_RATED_CURRENT CTRL_RATED_CURRENT_RMS
+
+#define CTRL_VOLTAGE_BASE (34.0f)
+#define CTRL_CURRENT_BASE (14.14f)
+
+//=================================================================================================
+// FSBB SIL Loop Tuning
+
+#define FSBB_CURRENT_REF_MAX_PU (FSBB_OUTPUT_CURRENT_LIM / CTRL_CURRENT_BASE)
+#define FSBB_CURRENT_REF_MIN_PU (-(FSBB_CURRENT_REF_MAX_PU))
+
+#define FSBB_VREF_SLOPE_PU_PER_S (1.0f)
+#define FSBB_IREF_SLOPE_PU_PER_S (1.0f)
+
+#define FSBB_CURRENT_LOOP_FC (800.0f)
+#define FSBB_VOLTAGE_LOOP_FC (40.0f)
 
 //=================================================================================================
 // Hardware Abstraction Mapping
@@ -54,72 +85,48 @@
 #include <ctl/component/hardware_preset/inverter_HB/GMP_LVFB_150_2ph_v2.h>
 #include <ctl/component/hardware_preset/current_sensor/GMP_Quad_Sensor_Docker.h>
 
-// ---------------------------------------------------------
-// Inductor Current Sensing (From LVFB Onboard Shunt)
-// ---------------------------------------------------------
-// ¼ÙÉè H ÇÅ°åÔØ²ÉÑùµç×èÎª 10m¦¸ (0.01R)
-#define CTRL_INDUCTOR_CURRENT_SENSITIVITY GMP_LVFB_150_2PH_CALC_I_GAIN(0.01f)
-#define CTRL_INDUCTOR_CURRENT_BIAS        GMP_LVFB_150_2PH_ONBOARD_I_BIAS_V
+#define CTRL_INDUCTOR_CURRENT_SENSITIVITY GMP_LVFB_SENSOR_I_SENSITIVE
+#define CTRL_INDUCTOR_CURRENT_BIAS GMP_LVFB_CURRENT_BIAS_V
 
-// ---------------------------------------------------------
-// Input Voltage Sensing (Vin)
-// ---------------------------------------------------------
-// Ê¹ÓÃ 56k¦¸ ½µÑ¹µç×è (ÊÊºÏ ¡À154V Á¿³Ì£¬¸²¸Ç 30V ´Â´ÂÓÐÓàÇÒ¾«¶ÈÁ¼ºÃ)
-#define CTRL_VIN_VOLTAGE_SENSITIVITY QUAD_SENSOR_CALC_V_GAIN(56.0f)
-#define CTRL_VIN_VOLTAGE_BIAS        QUAD_SENSOR_BASE_BIAS_V
+#define CTRL_VIN_VOLTAGE_SENSITIVITY GMP_LVFB_SENSOR_V_SENSITIVE
+#define CTRL_VIN_VOLTAGE_BIAS GMP_LVFB_VOLTAGE_BIAS_V
 
-// ---------------------------------------------------------
-// Output Voltage Sensing (Vout)
-// ---------------------------------------------------------
-// Ê¹ÓÃ 56k¦¸ ½µÑ¹µç×è (¸²¸Ç 60V ×î´óÊä³ö)
-#define CTRL_VOUT_VOLTAGE_SENSITIVITY QUAD_SENSOR_CALC_V_GAIN(56.0f)
-#define CTRL_VOUT_VOLTAGE_BIAS        QUAD_SENSOR_BASE_BIAS_V
+#define CTRL_VOUT_VOLTAGE_SENSITIVITY GMP_LVFB_SENSOR_V_SENSITIVE
+#define CTRL_VOUT_VOLTAGE_BIAS GMP_LVFB_VOLTAGE_BIAS_V
 
-// ---------------------------------------------------------
-// Load Current Sensing (I_load)
-// ---------------------------------------------------------
-// ×î´ó¸ºÔØ°´ 20A ¿¼ÂÇ¡£Ñ¡ÓÃ TMCS1133-B2A (¡À31.0A Á¿³Ì£¬50mV/A ÁéÃô¶È)
-#define CTRL_LOAD_CURRENT_SENSITIVITY QUAD_SENSOR_CALC_I_GAIN(TMCS1133_B2A_MV_A)
-#define CTRL_LOAD_CURRENT_BIAS        QUAD_SENSOR_BASE_BIAS_V
+#define CTRL_LOAD_CURRENT_SENSITIVITY GMP_LVFB_SENSOR_I_SENSITIVE
+#define CTRL_LOAD_CURRENT_BIAS GMP_LVFB_CURRENT_BIAS_V
 
 //=================================================================================================
-// System Protection Bounds (Derived from Hardware)
+// System Protection Bounds
 
-// ´Ó´«¸ÐÆ÷Ó²¼þ¼«ÏÞ·´ÍÆ±£»¤ãÐÖµ
-#define CTRL_MAX_HW_VOLTAGE QUAD_SENSOR_CALC_V_MAX(56.0f)   // ~154V
-#define CTRL_MAX_HW_CURRENT QUAD_SENSOR_CALC_I_MAX_A(50.0f) // ~33A (ADC ±¥ºÍµã)
+#define CTRL_MAX_HW_VOLTAGE GMP_LVFB_VBUS_MAX_V
+#define CTRL_MAX_HW_CURRENT GMP_LVFB_CURRENT_MAX_RMS_A
 
-// ÏµÍ³Èí¼þ±£»¤ãÐÖµÉè¶¨
-#define CTRL_PROT_VOUT_MAX (65.0f) // ÔÊÐí 60V ÉÔÎ¢³¬µ÷£¬³¬¹ý 65V Á¢¼´´¥·¢Ó²¼þ±£»¤
-#define CTRL_PROT_VIN_MAX  (40.0f) // ·ÀÖ¹ÊäÈë¶Ë½Ó´í¸ßÑ¹Ô´
-#define CTRL_PROT_IL_MAX   (25.0f) // µç¸Ð¾ø¶Ô×î´óµçÁ÷±£»¤
+#define CTRL_PROT_VOUT_MAX (65.0f)
+#define CTRL_PROT_VIN_MAX (40.0f)
+#define CTRL_PROT_IL_MAX (25.0f)
 
 //=================================================================================================
 // Controller Settings
 
-// Enable Discrete PID controller anti-saturation algorithm
 #define _USE_DEBUG_DISCRETE_PID
 
-// Enable ADC Calibrate (ÁãµãÆ¯ÒÆÐ£×¼·Ç³£ÖØÒª£¬ÌØ±ðÊÇµçÁ÷»·)
 #define SPECIFY_ENABLE_ADC_CALIBRATE
 #define TIMEOUT_ADC_CALIB_MS (3000)
 
-// Using negative modulator logic
 #define PWM_MODULATOR_USING_NEGATIVE_LOGIC (0)
 
 //=================================================================================================
-// Board peripheral mapping (Example for C2000)
+// Board peripheral mapping placeholders
 
-// PWM Channels for FSBB (Leg 1: Buck, Leg 2: Boost)
-#define PHASE_BUCK_BASE  IRIS_EPWM1_BASE
+#define PHASE_BUCK_BASE IRIS_EPWM1_BASE
 #define PHASE_BOOST_BASE IRIS_EPWM2_BASE
 
-// PWM Enable & Reset Ports
 #define PWM_ENABLE_PORT IRIS_GPIO1
-#define PWM_RESET_PORT  IRIS_GPIO3
+#define PWM_RESET_PORT IRIS_GPIO3
 
-// System LEDs
-#define SYSTEM_LED     IRIS_LED1
+#define SYSTEM_LED IRIS_LED1
 #define CONTROLLER_LED IRIS_LED2
 
 #endif // _FILE_CTRL_SETTINGS_H_

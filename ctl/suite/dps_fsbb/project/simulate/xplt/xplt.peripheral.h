@@ -1,10 +1,5 @@
-
-//
-// THIS IS A DEMO SOURCE CODE FOR GMP LIBRARY.
-//
-// User should add all necessary GMP config macro in this file.
-//
-// WARNING: This file must be kept in the include search path during compilation.
+﻿//
+// FSBB Windows Simulink peripheral declarations.
 //
 
 #ifndef _FILE_XPLT_PERIPHERAL_H_
@@ -17,45 +12,38 @@ extern "C"
 
 #include <gmp_core.h>
 
-// controller settings
 #include "ctrl_settings.h"
 
-// select ADC PTR interface
-#include <ctl/component/interface/adc_ptr_channel.h>
-
-// select SIL package
 #include <ctl/component/digital_power/basic/std_sil_dp_interface.h>
-
-// Three phase DC/AC
-//#include <ctl/component/digital_power/inv/gfl_core.h>
-//#include <ctl/component/digital_power/inv/gfl_pq_ctrl.h>
-//#include <ctl/component/digital_power/inv/inv_hcm.h>
-//#include <ctl/component/digital_power/inv/inv_neg_ctrl.h>
+#include <ctl/component/digital_power/dcdc/dcdc_core.h>
+#include <ctl/component/digital_power/dcdc/fsbb.h>
+#include <ctl/component/interface/adc_channel.h>
 
 //=================================================================================================
-// definitions of peripheral
+// Simulink communication buffers
 
-// buffer for rx & tx
 extern gmp_pc_simulink_rx_buffer_t simulink_rx_buffer;
 extern gmp_pc_simulink_tx_buffer_t simulink_tx_buffer;
 
-// inverter side voltage feedback
-extern tri_ptr_adc_channel_t uuvw;
-extern adc_gt uuvw_src[3];
+//=================================================================================================
+// FSBB controller objects
 
-// inverter side current feedback
-extern tri_ptr_adc_channel_t iuvw;
-extern adc_gt iuvw_src[3];
+extern adc_channel_t adc_v_in;
+extern adc_channel_t adc_v_out;
+extern adc_channel_t adc_i_L;
+extern adc_channel_t adc_i_load;
 
-// DC bus current & voltage feedback
-extern ptr_adc_channel_t udc;
-extern adc_gt udc_src;
-extern ptr_adc_channel_t idc;
-extern adc_gt idc_src;
+extern ctl_dcdc_core_t dcdc_core;
+extern fsbb_modulator_t fsbb_mod;
 
+//=================================================================================================
+// PC simulation stubs for the datalink task
+
+void flush_dl_tx_buffer(void);
+void flush_dl_rx_buffer(void);
 
 #ifdef __cplusplus
 }
 #endif // __cplusplus
 
-#endif // _FILE_PERIPHERAL_H_
+#endif // _FILE_XPLT_PERIPHERAL_H_

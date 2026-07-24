@@ -1,0 +1,13 @@
+# Project-specific generated artifacts.
+# The parent repository already ignores Visual Studio, CCS, slprj, slxc,
+# autosave, Debug/Release/x64, vcpkg_installed, and common build outputs.
+
+# MATLAB/Simulink accelerator binaries generated from local models.
+*.mexw64
+*.mexa64
+*.mexmaci64
+*.mexglx
+
+# MATLAB model backup files. Keep the real .slx model instead.
+*.slx.original
+*.mdl.original

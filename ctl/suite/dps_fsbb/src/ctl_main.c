@@ -9,6 +9,38 @@
 
 #include "ctl_main.h"
 
+#ifndef FSBB_CURRENT_REF_MAX_PU
+#define FSBB_CURRENT_REF_MAX_PU (FSBB_OUTPUT_CURRENT_LIM / CTRL_CURRENT_BASE)
+#endif
+
+#ifndef FSBB_CURRENT_REF_MIN_PU
+#define FSBB_CURRENT_REF_MIN_PU (-(FSBB_CURRENT_REF_MAX_PU))
+#endif
+
+#ifndef FSBB_FORMAL_VOLTAGE_MAX_PU
+#define FSBB_FORMAL_VOLTAGE_MAX_PU (FSBB_OUTPUT_VOLTAGE_MAX / CTRL_VOLTAGE_BASE)
+#endif
+
+#ifndef FSBB_FORMAL_VOLTAGE_MIN_PU
+#define FSBB_FORMAL_VOLTAGE_MIN_PU (0.0f)
+#endif
+
+#ifndef FSBB_VREF_SLOPE_PU_PER_S
+#define FSBB_VREF_SLOPE_PU_PER_S (1.0f)
+#endif
+
+#ifndef FSBB_IREF_SLOPE_PU_PER_S
+#define FSBB_IREF_SLOPE_PU_PER_S (1.0f)
+#endif
+
+#ifndef FSBB_CURRENT_LOOP_FC
+#define FSBB_CURRENT_LOOP_FC (800.0f)
+#endif
+
+#ifndef FSBB_VOLTAGE_LOOP_FC
+#define FSBB_VOLTAGE_LOOP_FC (40.0f)
+#endif
+
 //=================================================================================================
 // global controller variables
 
@@ -34,11 +66,11 @@ volatile fast_gt flag_enable_adc_calibrator = 0;
 volatile fast_gt index_adc_calibrator = 0;
 
 // User commands
-ctrl_gt g_v_out_ref_user = float2ctrl(0.0f);
-ctrl_gt g_i_limit_user = float2ctrl(0.5f);
+ctrl_gt g_v_out_ref_user = float2ctrl(FSBB_OUTPUT_VOLTAGE / CTRL_VOLTAGE_BASE);
+ctrl_gt g_i_limit_user = float2ctrl(FSBB_CURRENT_REF_MAX_PU);
 ctrl_gt v_req;
 
-//// 标志位
+// Status flags
 //volatile fast_gt flag_system_running = 0;
 //volatile fast_gt flag_error = 0;
 
@@ -61,8 +93,8 @@ void ctl_init(void)
 
     fsbb_init.fs = CONTROLLER_FREQUENCY;
 
-    fsbb_init.v_in_min = FSBB_OUTPUT_VOLTAGE_MIN;
-    fsbb_init.v_in_max = FSBB_OUTPUT_VOLTAGE_MAX;
+    fsbb_init.v_in_min = FSBB_INPUT_VOLTAGE_MIN;
+    fsbb_init.v_in_max = FSBB_INPUT_VOLTAGE;
 
     fsbb_init.v_out_max = FSBB_OUTPUT_VOLTAGE_MAX;
     fsbb_init.v_out_min = FSBB_OUTPUT_VOLTAGE_MIN;
@@ -76,17 +108,21 @@ void ctl_init(void)
     fsbb_init.v_base = CTRL_VOLTAGE_BASE;
     fsbb_init.i_base = CTRL_CURRENT_BASE;
 
-    fsbb_init.slope_v_pu_s = float2ctrl(1.0f);
-    fsbb_init.slope_i_pu_s = float2ctrl(1.0f);
+    fsbb_init.slope_v_pu_s = FSBB_VREF_SLOPE_PU_PER_S;
+    fsbb_init.slope_i_pu_s = FSBB_IREF_SLOPE_PU_PER_S;
 
-    fsbb_init.i_out_max = float2ctrl(1.0f);
-    fsbb_init.i_out_min = -float2ctrl(1.0f);
+    fsbb_init.i_out_max = float2ctrl(FSBB_CURRENT_REF_MAX_PU);
+    fsbb_init.i_out_min = float2ctrl(FSBB_CURRENT_REF_MIN_PU);
 
-    fsbb_init.fc_current_loop = 800.0f;
-    fsbb_init.fc_voltage_loop = 40.0f;
+    fsbb_init.fc_current_loop = FSBB_CURRENT_LOOP_FC;
+    fsbb_init.fc_voltage_loop = FSBB_VOLTAGE_LOOP_FC;
 
     ctl_dcdc_core_init_t core_init = {0};
     ctl_dcdc_blueprint_fsbb_cascade(&core_init, &fsbb_init);
+    core_init.v_out_max = float2ctrl(FSBB_CURRENT_REF_MAX_PU);
+    core_init.v_out_min = float2ctrl(FSBB_CURRENT_REF_MIN_PU);
+    core_init.i_out_max = float2ctrl(FSBB_FORMAL_VOLTAGE_MAX_PU);
+    core_init.i_out_min = float2ctrl(FSBB_FORMAL_VOLTAGE_MIN_PU);
 
     // init FSBB controller core
     ctl_init_dcdc_core(&dcdc_core, &core_init);
@@ -95,12 +131,19 @@ void ctl_init(void)
     ctl_attach_dcdc_core(&dcdc_core, &adc_v_in.control_port, &adc_v_out.control_port, &adc_i_L.control_port,
                          &adc_i_load.control_port);
 
-    // --- 2.2 调制器初始化 (带过渡区) ---
+    v_req = g_v_out_ref_user;
+    dcdc_core.v_target = g_v_out_ref_user;
+    dcdc_core.i_target = g_i_limit_user;
+    ctl_set_dcdc_core_limits(&dcdc_core, float2ctrl(FSBB_FORMAL_VOLTAGE_MAX_PU),
+                             float2ctrl(FSBB_FORMAL_VOLTAGE_MIN_PU));
 
-    v_req = float2ctrl(0.6f);
-
-    // 配置占空比限制 [0.05, 0.95] 保证自举电容充电
-    // 过渡区设置在 Vin 的 90% 到 110% 之间
+#if (BUILD_LEVEL == 1)
+    dcdc_core.mode = CTL_DCDC_MODE_OPENLOOP;
+#elif (BUILD_LEVEL == 2)
+    dcdc_core.mode = CTL_DCDC_MODE_CURRENTLOOP;
+#else
+    dcdc_core.mode = CTL_DCDC_MODE_VOLTAGELOOP;
+#endif
 
     //
     // init FSBB PWM modulator
@@ -112,7 +155,12 @@ void ctl_init(void)
     // init and config CiA402 standard state machine
     //
     init_cia402_state_machine(&cia402_sm);
-    cia402_sm.minimum_transit_delay[3] = 100; // 稳定运行 100ms 后才正式使能指令
+    cia402_sm.minimum_transit_delay[3] = 100;
+
+#if defined SPECIFY_PC_ENVIRONMENT
+    cia402_sm.flag_enable_control_word = 0;
+    cia402_sm.current_cmd = CIA402_CMD_ENABLE_OPERATION;
+#endif // SPECIFY_PC_ENVIRONMENT
 
     //
     // init and config Protection module
@@ -220,7 +268,7 @@ fast_gt ctl_exec_adc_calibration(void)
         }
         else
         {
-            flag_enable_adc_calibrator = 0; // 校准结束
+            flag_enable_adc_calibrator = 0; // ADC calibration complete
             clear_all_controllers();
         }
     }
