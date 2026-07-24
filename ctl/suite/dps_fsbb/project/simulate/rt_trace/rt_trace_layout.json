@@ -1,4 +1,29 @@
 {
     "period_ms": 1.0,
-    "signals": []
+    "signals": [
+        {
+            "filename": "crt_bin/rt_trace_v_out.crt_bin",
+            "name": "v_out",
+            "size": 8,
+            "type": "double"
+        },
+        {
+            "filename": "crt_bin/rt_trace_v_out_formal.crt_bin",
+            "name": "v_out_formal",
+            "size": 8,
+            "type": "double"
+        },
+        {
+            "filename": "crt_bin/rt_trace_buck_cmp.crt_bin",
+            "name": "buck_cmp",
+            "size": 8,
+            "type": "double"
+        },
+        {
+            "filename": "crt_bin/rt_trace_boost_cmp.crt_bin",
+            "name": "boost_cmp",
+            "size": 8,
+            "type": "double"
+        }
+    ]
 }

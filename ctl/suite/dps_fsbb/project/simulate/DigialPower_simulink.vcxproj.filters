@@ -8,11 +8,11 @@
     <Filter Include="GMP Source Files">
       <UniqueIdentifier>{732746c9-da01-4ee0-bcff-4e11081b3b84}</UniqueIdentifier>
     </Filter>
-    <Filter Include="implement_common">
+    <Filter Include="controller_src">
       <UniqueIdentifier>{93995380-89BD-4b04-88EB-625FBE52EBFB}</UniqueIdentifier>
       <Extensions>h;hh;hpp;hxx;h++;hm;inl;inc;ipp;xsd</Extensions>
     </Filter>
-    <Filter Include="implement_interface">
+    <Filter Include="xplt_interface">
       <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
       <Extensions>cpp;c;cc;cxx;c++;cppm;ixx;def;odl;idl;hpj;bat;asm;asmx</Extensions>
     </Filter>
@@ -282,17 +282,38 @@
     <ClCompile Include="DigialPower_simulink.cpp">
       <Filter>GMP Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="gmp_src_mgr\gmp_src\crc16.c">
+      <Filter>GMP Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\..\core\dev\src\gmp_datalink.c">
+      <Filter>GMP Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\..\core\dev\src\gmp_mem_presp.c">
+      <Filter>GMP Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\..\core\dev\src\gmp_pil_core.c">
+      <Filter>GMP Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\..\core\dev\src\gmp_tunable.c">
+      <Filter>GMP Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\..\ctl\component\digital_power\dcdc\src\dcdc_core.c">
+      <Filter>GMP Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\..\ctl\component\digital_power\dcdc\src\dcdc_fsbb_hw.c">
+      <Filter>GMP Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="gmp_src_mgr\gmp_src\windows_peripheral_driver.cpp">
       <Filter>GMP Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\ctl_main.c">
-      <Filter>implement_common</Filter>
+      <Filter>controller_src</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\user_main.c">
-      <Filter>implement_common</Filter>
+      <Filter>controller_src</Filter>
     </ClCompile>
     <ClCompile Include="xplt\xplt.peripheral.cpp">
-      <Filter>implement_interface</Filter>
+      <Filter>xplt_interface</Filter>
     </ClCompile>
     <ClCompile Include="gmp_src_mgr\gmp_src\ctl_adv_rc.c">
       <Filter>GMP Source Files</Filter>
@@ -333,25 +354,25 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\src\ctl_main.h">
-      <Filter>implement_common</Filter>
+      <Filter>controller_src</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\user_main.h">
-      <Filter>implement_common</Filter>
+      <Filter>controller_src</Filter>
     </ClInclude>
     <ClInclude Include="xplt\ctrl_settings.h">
-      <Filter>implement_interface</Filter>
+      <Filter>xplt_interface</Filter>
     </ClInclude>
     <ClInclude Include="xplt\pc_simulate_buffer.h">
-      <Filter>implement_interface</Filter>
+      <Filter>xplt_interface</Filter>
     </ClInclude>
     <ClInclude Include="xplt\xplt.config.h">
-      <Filter>implement_interface</Filter>
+      <Filter>xplt_interface</Filter>
     </ClInclude>
     <ClInclude Include="xplt\xplt.ctl_interface.h">
-      <Filter>implement_interface</Filter>
+      <Filter>xplt_interface</Filter>
     </ClInclude>
     <ClInclude Include="xplt\xplt.peripheral.h">
-      <Filter>implement_interface</Filter>
+      <Filter>xplt_interface</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

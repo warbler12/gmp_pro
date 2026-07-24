@@ -1,25 +1,9 @@
 {
-    "sync_mode": "src_only",
+    "sync_mode": "inc_only",
     "selected_modules": [
         {
             "root": "core",
             "module": "dev|_internal"
-        },
-        {
-            "root": "core",
-            "module": "dev|datalink|_internal"
-        },
-        {
-            "root": "core",
-            "module": "dev|datalink|mem_monitor"
-        },
-        {
-            "root": "core",
-            "module": "dev|datalink|pil"
-        },
-        {
-            "root": "core",
-            "module": "dev|datalink|variable_monitor"
         },
         {
             "root": "core",
@@ -63,15 +47,39 @@
         },
         {
             "root": "ctl",
-            "module": "component|digital_power|mppt|_internal"
+            "module": "component|digital_power|inv|_internal"
         },
         {
             "root": "ctl",
-            "module": "component|digital_power|mppt|inc"
+            "module": "component|digital_power|inv|gfl_pq_ctrl"
         },
         {
             "root": "ctl",
-            "module": "component|digital_power|mppt|po"
+            "module": "component|digital_power|inv|gfm_droop"
+        },
+        {
+            "root": "ctl",
+            "module": "component|digital_power|inv|hcm"
+        },
+        {
+            "root": "ctl",
+            "module": "component|digital_power|inv|inv_3ph_core"
+        },
+        {
+            "root": "ctl",
+            "module": "component|digital_power|inv|neg_ctrl"
+        },
+        {
+            "root": "ctl",
+            "module": "component|digital_power|inv|pll_ddsrf"
+        },
+        {
+            "root": "ctl",
+            "module": "component|digital_power|inv|pll_dsogi"
+        },
+        {
+            "root": "ctl",
+            "module": "component|digital_power|inv|pll_srf"
         },
         {
             "root": "ctl",
